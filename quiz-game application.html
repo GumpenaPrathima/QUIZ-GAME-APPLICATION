@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Interactive Quiz Game</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #f3f3f3;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+      }
+      .quiz-container {
+        background: #fff;
+        padding: 20px 30px;
+        border-radius: 12px;
+        width: 450px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+      }
+      h2 {
+        margin-bottom: 10px;
+      }
+      .options {
+        margin-top: 15px;
+      }
+      .options label {
+        display: block;
+        margin: 8px 0;
+        cursor: pointer;
+      }
+      .navigation {
+        margin-top: 20px;
+        display: flex;
+        justify-content: space-between;
+      }
+      button {
+        padding: 10px 18px;
+        border: none;
+        background: #007bff;
+        color: white;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 15px;
+      }
+      button:disabled {
+        background: #aaa;
+        cursor: not-allowed;
+      }
+      #score {
+        font-size: 20px;
+        margin-top: 20px;
+        text-align: center;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="quiz-container">
+      <h2 id="question">Loading...</h2>
+      <div id="options" class="options"></div>
+
+      <div class="navigation">
+        <button id="prevBtn" onclick="prevQuestion()">Previous</button>
+        <button id="nextBtn" onclick="nextQuestion()">Next</button>
+      </div>
+
+      <div id="score"></div>
+    </div>
+
+    <script>
+      // ---------------- QUIZ DATA ----------------
+      const quiz = [
+        {
+          type: "single",
+          question: "1. Which language is used for styling web pages?",
+          options: ["HTML", "CSS", "Python", "Java"],
+          answer: "CSS",
+        },
+        {
+          type: "multi",
+          question: "2. Which of these are JavaScript frameworks? (Select all)",
+          options: ["React", "Angular", "Django", "Vue"],
+          answer: ["React", "Angular", "Vue"],
+        },
+        {
+          type: "fill",
+          question:
+            "3. Fill in the blank: The brain of the computer is called the ______.",
+          answer: "CPU",
+        },
+      ];
+
+      let current = 0;
+      let userAnswers = {};
+
+      // ------------------- DISPLAY QUESTION -------------------
+      function loadQuestion() {
+        document.getElementById("score").innerHTML = "";
+        const q = quiz[current];
+        document.getElementById("question").innerText = q.question;
+
+        let html = "";
+
+        if (q.type === "single") {
+          q.options.forEach((opt) => {
+            html += `<label><input type="radio" name="ans" value="${opt}" 
+                ${
+                  userAnswers[current] === opt ? "checked" : ""
+                }> ${opt}</label>`;
+          });
+        }
+
+        if (q.type === "multi") {
+          let saved = userAnswers[current] || [];
+          q.options.forEach((opt) => {
+            html += `<label><input type="checkbox" value="${opt}"
+                ${saved.includes(opt) ? "checked" : ""}> ${opt}</label>`;
+          });
+        }
+
+        if (q.type === "fill") {
+          html = `<input type="text" id="fillInput" 
+                placeholder="Type your answer..." 
+                value="${userAnswers[current] || ""}" 
+                style="width: 100%; padding: 10px; border-radius: 6px;">`;
+        }
+
+        document.getElementById("options").innerHTML = html;
+
+        document.getElementById("prevBtn").disabled = current === 0;
+        document.getElementById("nextBtn").innerText =
+          current === quiz.length - 1 ? "Submit" : "Next";
+      }
+
+      // ------------------- SAVE ANSWER -------------------
+      function saveAnswer() {
+        const q = quiz[current];
+
+        if (q.type === "single") {
+          const selected = document.querySelector("input[name='ans']:checked");
+          userAnswers[current] = selected ? selected.value : null;
+        }
+
+        if (q.type === "multi") {
+          const selected = [
+            ...document.querySelectorAll("input[type='checkbox']:checked"),
+          ].map((c) => c.value);
+          userAnswers[current] = selected;
+        }
+
+        if (q.type === "fill") {
+          userAnswers[current] = document
+            .getElementById("fillInput")
+            .value.trim();
+        }
+      }
+
+      // ------------------- NAVIGATION -------------------
+      function nextQuestion() {
+        saveAnswer();
+        if (current === quiz.length - 1) {
+          calculateScore();
+          return;
+        }
+        current++;
+        loadQuestion();
+      }
+
+      function prevQuestion() {
+        saveAnswer();
+        if (current > 0) current--;
+        loadQuestion();
+      }
+
+      // ------------------- SCORE CALCULATION -------------------
+      function calculateScore() {
+        let score = 0;
+
+        quiz.forEach((q, index) => {
+          const ans = userAnswers[index];
+
+          if (q.type === "single" && ans === q.answer) score++;
+
+          if (q.type === "multi") {
+            if (
+              Array.isArray(ans) &&
+              ans.length === q.answer.length &&
+              ans.every((a) => q.answer.includes(a))
+            ) {
+              score++;
+            }
+          }
+
+          if (
+            q.type === "fill" &&
+            ans?.toLowerCase() === q.answer.toLowerCase()
+          )
+            score++;
+        });
+
+        document.getElementById("question").innerText = "Quiz Completed!";
+        document.getElementById("options").innerHTML = "";
+        document.querySelector(".navigation").style.display = "none";
+
+        document.getElementById(
+          "score"
+        ).innerHTML = `<b>Your Score: ${score} / ${quiz.length}</b>`;
+      }
+
+      // ------------------- INITIAL LOAD -------------------
+      loadQuestion();
+    </script>
+  </body>
+</html>
